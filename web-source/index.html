@@ -1038,21 +1038,37 @@ main{
 <link rel="stylesheet" href="/static/mikrodash/native.css">
 <link rel="stylesheet" href="/static/mikrodash/olt.css">
 <script src="/static/mikrodash/gauge.js"></script>
+<link rel="stylesheet" href="/static/mikrodash/shell.css">
 <script defer src="/static/mikrodash/olt.js"></script>
 </head>
 <body class="olt index">
 
 <!--OLT_NAV-->
-<header id="topbar" class="bar">
-  <div id="topbarLogo" dir="ltr">OLT<span> MA5683T</span></div>
-  <div class="header-title"><strong>داشبورد اپراتور OLT - MA5683T</strong><small>پایش سلامت، منابع و ظرفیت شبکه فیبر نوری</small></div>
-  <div class="header-tools">
-    <span class="connection-indicator" id="connectionIndicator"><i class="led warn"></i><span id="connectionLabel">پیش‌نمایش آفلاین</span></span>
+<div id="main"><header id="topbar" dir="ltr">
+    <img id="topbarMark" src="/static/mikrodash/logo.png" alt="MikroDash" />
+    <h1 id="topbarLogo">Mikro<span>Dash</span></h1>
+    <div class="topbar-sep"></div>
+    <div id="pageTitleWrap">
+      <span id="pageTitleIcon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span>
+      <span id="pageTitle"><span data-i18n="nav.dashboard">Dashboard</span></span>
+    </div>
+    <div class="topbar-right">
+<button id="notifToggleBtn" class="icon-btn" title="آلارم‌ها" data-i18n-attr="title:shell.notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></button>
+      <time id="tobarClock"></time>
+<span class="connection-indicator" id="connectionIndicator"><i class="led warn"></i><span id="connectionLabel">پیش‌نمایش آفلاین</span></span>
     <div class="conn" id="conn" hidden><span id="connText" class="mono"></span><button class="btn small" id="disc">قطع اتصال</button></div>
     <button class="btn small top-connect" id="connectNav" type="button">اتصال به OLT</button>
+    <button id="routerSelectBtn" type="button" aria-haspopup="dialog" title="انتخاب دستگاه">OLT ▾</button>
+    <button id="gridReset" hidden type="button" title="بازنشانی چیدمان">↺</button>
+    <button id="gridCancel" hidden type="button" title="لغو تغییرات">×</button>
+    <button id="dashEditBtn" type="button">ویرایش</button>
     <button class="iconbtn" id="theme" aria-label="تغییر تم روشن/تیره" title="تغییر تم">☼</button>
-  </div>
-</header>
+  <dialog id="routerDropdown" dir="rtl">
+  <form method="dialog"><strong>انتخاب OLT</strong><button class="btn">×</button></form>
+  <input id="routerDropdownSearch" placeholder="جست‌وجوی نام یا آدرس" aria-label="جست‌وجوی OLT">
+  <div id="routerDropdownList"></div><a href="/management">مدیریت دستگاه‌ها</a>
+  </dialog>
+</div></header>
 <main>
   <!-- اتصال -->
   <section id="viewConnect" class="connect">
@@ -1191,11 +1207,176 @@ main{
     </div>
     <div id="ontDetailContent"></div>
   </section>
-</main>
+</main></div>
 
 <dialog id="dlg"><div class="dlg" id="dlgBody"></div></dialog>
 <div id="toasts" aria-live="polite"></div>
 
+<!-- Adapted from MikroDash web/src/ui/page-dashboard.html -->
+<template id="networkTemplate"><div class="nf-body" dir="ltr"><svg id="netDiagram" class="nf-svg" viewBox="0 -22 760 344" xmlns="http://www.w3.org/2000/svg"
+                 role="img" aria-label="Network traffic flow" data-i18n-attr="aria-label:pages.dashboard.netflow.aria">
+              <defs>
+                <filter id="nf-glow" x="-50%" y="-50%" width="200%" height="200%">
+                  <feGaussianBlur stdDeviation="2.2" result="b"/>
+                  <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+                </filter>
+                <filter id="nf-soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="6"/></filter>
+                <pattern id="nf-grid" width="16" height="16" patternUnits="userSpaceOnUse">
+                  <circle cx="1" cy="1" r=".9" style="fill:rgb(from var(--text-muted) r g b / .1)"/>
+                </pattern>
+                <radialGradient id="nf-fade" cx="50%" cy="50%" r="60%">
+                  <stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#000"/>
+                </radialGradient>
+                <mask id="nf-mask"><rect width="760" height="300" fill="url(#nf-fade)"/></mask>
+                <linearGradient id="nf-router-stroke" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stop-opacity=".7" style="stop-color:var(--accent-rx)"/><stop offset="1" stop-opacity=".35" style="stop-color:var(--accent-tx)"/>
+                </linearGradient>
+              </defs>
+
+              <rect width="760" height="300" fill="url(#nf-grid)" mask="url(#nf-mask)"/>
+
+              <g fill="none" stroke-width="2.5" stroke-dasharray="6 7">
+                <path d="M176 68 C244 68 244 140 312 140" style="stroke:var(--accent-rx)"/>
+                <path d="M176 232 C244 232 244 160 312 160" style="stroke:var(--accent-alt)"/>
+                <path class="nf-uplink" d="M448 150 H584" style="stroke:var(--accent-tx)"/>
+              </g>
+              <g id="nf-nodes">
+                <!-- ── TALLER, NOT WIDER ──────────────────────────────────────
+                     A uniform scale grew both dimensions, and the width was not
+                     the problem. Each box rect grows 10 units up and 10 down
+                     instead: its CENTRE does not move, so the icon, the label
+                     and the value all stay where they are, and the curve that
+                     leaves its right edge does not have to move either.
+
+                     ── PUSHED TO THE EDGES, AND THE DRAWING MADE TALLER ──────
+                     The boxes sat at 28..140 and 160..272 in a 20..280 view, so
+                     each had 8 units spare. That was not the real waste: the
+                     drawing was 760x260 (aspect 2.9) inside a card nearer 2, so
+                     `meet` scaled it to the WIDTH and centred it, leaving about
+                     31px dead above and below whatever the boxes did.
+                     The view is taller now and the boxes are spread into it,
+                     which is the only thing that actually fills the space: a
+                     wider-than-tall drawing in a squarer box is letterboxed
+                     however its contents are arranged.
+                     HALF THE SPREAD IT FIRST HAD, though. Pushed the whole way
+                     the boxes sat flush against the card edge with nothing
+                     around them, which reads as clipped rather than full. The
+                     view ends 10 units past each box, not on it. -->
+                <g transform="translate(-14 -16)">
+                  <rect id="nf-glow-wired" x="20" y="18" width="170" height="132" rx="16" fill="none" stroke-width="2" filter="url(#nf-soft)" opacity="0" style="stroke:var(--accent-rx)"/>
+                  <rect class="nf-node" x="20" y="18" width="170" height="132" rx="16"/>
+                  <!-- The tile and its glyph move TOGETHER: the glyph is drawn in
+                       absolute coordinates, so shifting the tile alone would leave
+                       it behind. Icon right, text left, each by 8 - the pair closes
+                       up by 16 and stays centred in the box.
+                       The scale is about the tile's OWN centre (58 84), so making
+                       it bigger does not also move it. -->
+                  <g transform="translate(8 0) translate(58 84) scale(1.22) translate(-58 -84)">
+                    <rect x="36" y="62" width="44" height="44" rx="12" fill-opacity=".12" style="fill:var(--accent-rx)"/>
+                    <g fill="none" stroke-width="1.48" stroke-linecap="round" stroke-linejoin="round" style="stroke:var(--accent-rx)">
+                      <path d="M48 76h20v14H48z M53 76v-3h10v3"/>
+                      <path d="M53 80v3 M56.3 80v3 M59.7 80v3 M63 80v3"/>
+                    </g>
+                  </g>
+                  <text class="nf-lbl" x="134" y="72" text-anchor="middle" data-i18n="pages.dashboard.netflow.wired">Online</text>
+                  <text class="nf-num" x="134" y="103" text-anchor="middle"><tspan id="nf-cnt-wired">0</tspan></text>
+
+                </g>
+                <g transform="translate(-14 16)">
+                  <rect id="nf-glow-wireless" x="20" y="150" width="170" height="132" rx="16" fill="none" stroke-width="2" filter="url(#nf-soft)" opacity="0" style="stroke:var(--accent-alt)"/>
+                  <rect class="nf-node" x="20" y="150" width="170" height="132" rx="16"/>
+                  <!-- Same again about (58 216), this tile's own centre. -->
+                  <g transform="translate(8 0) translate(58 216) scale(1.22) translate(-58 -216)">
+                    <rect x="36" y="194" width="44" height="44" rx="12" fill-opacity=".12" style="fill:var(--accent-alt)"/>
+                    <g fill="none" stroke-width="1.48" stroke-linecap="round" style="stroke:var(--accent-alt)">
+                      <path d="M46.7 211.7A16 16 0 0 1 69.3 211.7"/>
+                      <path d="M50.6 215.6A10.5 10.5 0 0 1 65.4 215.6"/>
+                    </g>
+                    <circle cx="58" cy="222" r="2.2" style="fill:var(--accent-alt)"/>
+                  </g>
+                  <text class="nf-lbl" x="134" y="204" text-anchor="middle" data-i18n="pages.dashboard.netflow.wireless">Offline</text>
+                  <text class="nf-num" x="134" y="235" text-anchor="middle"><tspan id="nf-cnt-wireless">0</tspan></text>
+                </g>
+
+                <g transform="translate(380 150) scale(1.18) translate(-380 -150)">
+                  <circle class="nf-halo" cx="380" cy="150" r="60" fill="none" stroke-opacity=".35" style="stroke:var(--accent-rx)"/>
+                  <circle class="nf-halo nf-h2" cx="380" cy="150" r="60" fill="none" stroke-opacity=".35" style="stroke:var(--accent-rx)"/>
+                  <rect id="nf-glow-router" x="322" y="100" width="116" height="100" rx="24" fill="none" stroke-width="3" filter="url(#nf-soft)" opacity="0" style="stroke:var(--accent-rx)"/>
+                  <rect x="322" y="100" width="116" height="100" rx="24" stroke="url(#nf-router-stroke)" stroke-width="1.4" style="fill:color-mix(in srgb,var(--accent-rx) 9%,var(--bg-deep))"/>
+                  <g transform="translate(0 4)">
+                    <g stroke-width="3" stroke-linecap="round" style="stroke:var(--accent-rx)">
+                      <path d="M352 140l-6-25"/><path d="M408 140l6-25"/>
+                    </g>
+                    <g fill="none" stroke-width="1.6" stroke-linecap="round" style="stroke:var(--accent-rx)">
+                      <path class="nf-wave" d="M373 125a10 10 0 0 1 14 0"/>
+                      <path class="nf-wave nf-w2" d="M368.8 120.8a16 16 0 0 1 22.4 0"/>
+                    </g>
+                    <path d="M350 140h60l7 9h-74z" stroke-width="1.6" stroke-linejoin="round" style="fill:color-mix(in srgb,var(--accent-rx) 15%,var(--bg-deep));stroke:var(--accent-rx)"/>
+                    <rect x="343" y="149" width="74" height="24" rx="4" stroke-width="1.6" style="fill:color-mix(in srgb,var(--accent-rx) 6%,var(--bg-deep));stroke:var(--accent-rx)"/>
+                    <!-- LIT, AND NOTHING DIMS THEM. A real router's port lights are
+                         on while the link is up; dimming them with the rate made an
+                         idle line look like a fault, and the card already says how
+                         busy a link is three other ways.
+                         THE IDS ARE GONE WITH THE DIMMING. Nothing addresses these
+                         any more, and an id nothing uses is what
+                         `TestDashboardMarkupIsDriven` exists to catch. -->
+                    <circle cx="352" cy="161" r="2.6" style="fill:var(--accent-rx)"/>
+                    <circle cx="360" cy="161" r="2.6" style="fill:var(--accent-alt)"/>
+                    <circle cx="368" cy="161" r="2.6" style="fill:var(--accent-tx)"/>
+                    <g stroke-width="1" style="fill:color-mix(in srgb,var(--accent-rx) 4%,var(--bg-deep));stroke:rgb(from var(--border) r g b / 1)">
+                      <rect x="377" y="156" width="7" height="7" rx="1"/><rect x="387" y="156" width="7" height="7" rx="1"/>
+                      <rect x="397" y="156" width="7" height="7" rx="1"/><rect x="407" y="156" width="7" height="7" rx="1"/>
+                    </g>
+                    <path d="M351 173v3 M409 173v3" stroke-width="2" stroke-linecap="round" style="stroke:var(--accent-rx)"/>
+                  </g>
+                </g>
+
+                <g transform="translate(14 0)">
+                  <rect id="nf-glow-wan" x="570" y="84" width="170" height="132" rx="16" fill="none" stroke-width="2" filter="url(#nf-soft)" opacity="0" style="stroke:var(--accent-tx)"/>
+                  <rect class="nf-node" x="570" y="84" width="170" height="132" rx="16"/>
+                  <!-- The globe scales about its own centre too. `stroke-width` is
+                       divided by the same factor so the outline keeps the weight it
+                       had: a scale multiplies the stroke as well as the geometry,
+                       and a heavier globe beside two unchanged icons would read as
+                       a different style rather than a bigger one. -->
+                  <g transform="translate(655 126) scale(1.22) translate(-655 -126)"
+                     fill="none" stroke-width="1.39" style="stroke:var(--accent-rx)">
+                    <circle cx="655" cy="126" r="17"/>
+                    <path d="M638 126h34" stroke-opacity=".6"/>
+                    <ellipse cx="655" cy="126" rx="7" ry="17"><animate attributeName="rx" values="17;0;17" dur="7s" repeatCount="indefinite"/></ellipse>
+                    <ellipse cx="655" cy="126" rx="0" ry="17" stroke-opacity=".5"><animate attributeName="rx" values="0;17;0" dur="7s" repeatCount="indefinite"/></ellipse>
+                  </g>
+                  <text class="nf-lbl" x="655" y="170" text-anchor="middle">Uplink</text>
+                  <text id="nf-wan-ip" class="nf-mono nf-ip" x="655" y="191" text-anchor="middle">-</text>
+                </g>
+              </g>
+            </svg></div></template>
+<template id="meterTemplate"><div class="dc-bw-bars">
+  <!-- Download bar -->
+  <div class="dc-bw-bar-col">
+    <div class="dc-bw-label dc-bw-label-rx">&#8595; <span class="dc-bw-long" data-i18n="pages.dashboard.bandwidth.download">Download</span><span class="dc-bw-short" data-i18n="pages.dashboard.bandwidth.down">Down</span></div>
+    <div class="dc-bw-pct" id="dc-bwPctRx">-</div>
+    <div class="dc-bw-track">
+      <div class="dc-bw-fill dc-bw-fill-rx" id="dc-bwBarRx" style="height:0%"></div>
+    </div>
+    <div class="dc-bw-rate">
+      <span id="dc-bwLiveRxNum">-</span>&thinsp;<span id="dc-bwLiveRxUnit" class="dc-bw-rate-unit"></span>
+    </div>
+  </div>
+  <!-- Upload bar -->
+  <div class="dc-bw-bar-col">
+    <div class="dc-bw-label dc-bw-label-tx">&#8593; <span class="dc-bw-long" data-i18n="pages.dashboard.bandwidth.upload">Upload</span><span class="dc-bw-short" data-i18n="pages.dashboard.bandwidth.up">Up</span></div>
+    <div class="dc-bw-pct" id="dc-bwPctTx">-</div>
+    <div class="dc-bw-track">
+      <div class="dc-bw-fill dc-bw-fill-tx" id="dc-bwBarTx" style="height:0%"></div>
+    </div>
+    <div class="dc-bw-rate">
+      <span id="dc-bwLiveTxNum">-</span>&thinsp;<span id="dc-bwLiveTxUnit" class="dc-bw-rate-unit"></span>
+    </div>
+  </div>
+</div></template>
+<script src="/static/mikrodash/chart.umd.min.js"></script>
+<script src="/static/mikrodash/dashboard.js"></script>
 <script>
 const $ = s => document.querySelector(s);
 const S = {services: [], selected: null, ports: [], active: null, onts: [], free: null, busy: false, connected:false, currentOnt:null};
@@ -1246,7 +1427,9 @@ function setTab(name) {
   $("#viewOntDetail").hidden = true;
   for (const section of ["dashboard","inventory","resource","alarms","traffic"])
     $("#view" + section[0].toUpperCase() + section.slice(1)).hidden = name !== section;
-  if (name !== "traffic") stopTrafficMonitoring();
+  document.dispatchEvent(new CustomEvent("olt-view",{detail:name}));
+  document.querySelector("#main>main").scrollTop=0;
+  if (name !== "traffic" && name !== "dashboard") stopTrafficMonitoring();
   if (name==="traffic") { startTrafficMonitoring(); }
   if (name==="dashboard") {
     if(S.connected) refreshOperator(name); else renderModernDashboard();
@@ -1254,8 +1437,15 @@ function setTab(name) {
   if (name === "new") loadAutofind();
   if (name === "ports") renderRack();
 }
-document.querySelectorAll(".tab[data-tab]").forEach(b => b.onclick = event => { event.preventDefault(); setTab(b.dataset.tab); });
+document.querySelectorAll(".tab[data-tab]").forEach(b => b.onclick = event => { event.preventDefault();
+  setTab(b.dataset.tab);
+  if (S.connected && location.hash!=="#"+b.dataset.tab) history.pushState(null,"","#"+b.dataset.tab); });
 $("#connectNav").onclick=()=>setTab(S.connected?"dashboard":"connect");
+window.addEventListener("popstate",()=>{
+  const target=location.hash.slice(1);
+  const known=Array.from(document.querySelectorAll("#tabs [data-tab]")).some(el=>el.dataset.tab===target);
+  setTab(known?target:"dashboard");
+});
 function setConnected(st) {
   if (S.deviceId !== st.device_id || !st.connected) {
     for (const k of Object.keys(operatorCache)) delete operatorCache[k];
@@ -1269,6 +1459,7 @@ function setConnected(st) {
     for (const k of Object.keys(trafficLatest)) delete trafficLatest[k];
     for (const k of Object.keys(trafficHistory)) delete trafficHistory[k];
   }
+  if (S.deviceId !== st.device_id || !st.connected) stopTrafficMonitoring();
   S.deviceId=st.device_id;
   S.connected=!!st.connected;
   $("#conn").hidden=!S.connected;
@@ -1540,8 +1731,10 @@ function renderPort(fsp, r) {
 }
 async function openDetail(fsp, o) {
   S.currentOnt = {fsp, ont:o};
+  document.querySelector("#main>main").scrollTop=0;
   $("#viewPorts").hidden = true;
   $("#viewOntDetail").hidden = false;
+  document.dispatchEvent(new CustomEvent("olt-view",{detail:"detail"}));
   await loadOntDetail();
 }
 
@@ -1694,7 +1887,7 @@ async function loadOntDetail() {
       h("button",{class:"btn",type:"button",onclick:loadOntDetail},"تلاش مجدد"));
   } finally { $("#ontDetailRefresh").disabled=false; }
 }
-$("#ontDetailBack").onclick=()=>{ $("#viewOntDetail").hidden=true; $("#viewPorts").hidden=false; };
+$("#ontDetailBack").onclick=()=>{ setTab("ports"); };
 $("#ontDetailRefresh").onclick=loadOntDetail;
 
 
@@ -1890,7 +2083,8 @@ async function refreshOperator(name,force=false) {
   const deviceId=S.deviceId;
   const target=$(operatorTarget[name]);
   if(!force && operatorSections[name].every(s=>operatorCache[s])){renderOperator(name);return;}
-  target.textContent="";target.append(h("div",{class:"row",style:"align-items:center"},h("span",{class:"spin"}),"در حال خواندن وضعیت از OLT…"));
+  if(name==="dashboard")renderModernDashboard();
+  else target.replaceChildren(h("div",{class:"row",style:"align-items:center"},h("span",{class:"spin"}),"در حال خواندن وضعیت از OLT…"));
   try {
     for(const section of operatorSections[name]) {
       if(force||!operatorCache[section]) { const data=await api("/api/overview?section="+section); if(deviceId!==S.deviceId)return; operatorCache[section]=data; }
@@ -1981,14 +2175,6 @@ function uplinkPorts() {
   }
  }
  return found;
-}
-function machineMetric(label,value,suffix,percent,caption) {
- const arc = (label==="CPU" || label==="RAM") && microGauge(label,percent,label==="CPU"?"cpu":"mem");
- if (arc) return h("div",{class:"dash-gauge"},arc,h("div",{class:"gsub",text:caption}));
- const val=percent==null?0:percent;
- const w=h("div",{class:"dash-gauge"},h("div",{class:"gtitle",text:label}),
-    h("div",{class:"dial",style:`--val:${Math.min(100,Math.max(0,val))}%`},h("span",{text:txt(value)+(value==null?"":suffix)})),
-    h("div",{class:"gsub",text:caption||""}));return w;
 }
 function physicalChassis(boards,live) {
  const panel=sec("نمای فیزیکی شاسی و کارت‌ها","▦",live?"از خروجی زنده display board 0":"نمونه شاسی ارسالی · غیرزنده");
@@ -2126,17 +2312,6 @@ function renderModernDashboard(){
    h("span",{text:"در حال دریافت یا تکمیل اطلاعات از OLT. علامت «—» یعنی مقدار قابل اطمینان هنوز خوانده نشده است."})));
  }
 
- /* چهار کارت حلقه‌ای؛ تمام مقادیر فقط از خروجی CLI */
- const statusGrid=h("div",{class:"ap-status-grid"});
- statusGrid.append(
-  machineMetric("CPU",cpu,"%",cpu,"پردازنده · قرائت OLT"),
-  machineMetric("RAM",ram,"%",ram,"حافظه · قرائت OLT"),
-  machineMetric("دما",temp,"°C",temp==null?null:Math.min(100,Math.max(0,temp)),"دمای برد کنترل"),
-  machineMetric("Uplink",links.length?(uplinkOnline+"/"+links.length):null,"",
-   links.length?uplinkOnline/links.length*100:null,"GE آنلاین از پورت‌های شناسایی‌شده")
- );
- target.append(statusGrid);
-
  /* نمای کلی */
  const overview=sec("نمای کلی","▤","خلاصه وضعیت OLT و مشترکین");
  overview.classList.add("ap-overview-section");
@@ -2190,25 +2365,6 @@ function renderModernDashboard(){
  software.append(modules);
  homeGrid.append(software);
 
- /* نمودار ترافیک: فقط آخرین نمونه‌های واقعی CLI؛ بدون داده ساختگی */
- const traffic=sec("ترافیک شبکه","⇅",h("button",{class:"btn small",type:"button",onclick:()=>setTab("traffic"),text:"مانیتورینگ زنده"}));
- traffic.classList.add("ap-traffic-panel");
- const iface=$("#trafficChartPort")?$("#trafficChartPort").value:"0/8/0";
- const latest=trafficLatest[iface]||{};
- const rates=h("div",{class:"ap-traffic-rates"});
- rates.append(
-  h("div",{class:"ap-traffic-rate"},h("small",{text:"Upstream · "+iface}),h("strong",{text:rateLabel(latest.up_kbps)})),
-  h("div",{class:"ap-traffic-rate"},h("small",{text:"Downstream · "+iface}),h("strong",{text:rateLabel(latest.down_kbps)}))
- );
- traffic.append(rates);
- const chartPreview=h("div",{class:"ap-traffic-preview"});
- try{renderTrafficChart();chartPreview.innerHTML=$("#trafficChart").innerHTML;}
- catch(e){chartPreview.append(h("div",{class:"dash-empty",text:"نمودار ترافیک هنوز آماده نیست."}));}
- traffic.append(chartPreview);
- traffic.append(h("p",{class:"ap-traffic-foot",text:latest.sampled_at?
-  "آخرین نمونه: "+new Date(latest.sampled_at*1000).toLocaleTimeString("fa-IR")+" · برای ادامه پایش وارد صفحه مانیتورینگ شوید.":
-  "برای دریافت نمودار، به مانیتورینگ زنده بروید و پایش Interfaceها را شروع کنید."}));
- homeGrid.append(traffic);
  target.append(homeGrid);
 
  /* نمای شاسی قبلی بدون تغییر در منطق انتخاب کارت و پورت */
@@ -2297,6 +2453,8 @@ function renderModernDashboard(){
   last.textContent="آخرین دریافت: "+new Date(at*1000).toLocaleString("fa-IR");
  }else last.textContent=live?"در انتظار تکمیل داده‌ها":"نمونه آفلاین";
  $("#dashRefresh").disabled=!live;
+ buildGrid({target,live,complete,version,links,alarms,cpu,ram,temp,fan,online,offline,total,installed,boardKnown,
+            overview,software,res,optic,warn,quick,ports:cols.firstElementChild,footer:end});
 }
 
 
@@ -2304,27 +2462,23 @@ function renderModernDashboard(){
 const trafficIfaces = ["0/8/0","0/8/1","0/9/0","0/9/1"];
 let trafficEnabled = false, trafficBusy = false, trafficTimer = null, trafficLatest = {}, trafficHistory = {};
 trafficIfaces.forEach(x => trafficHistory[x] = []);
-const trafficSvgNS = "http://www.w3.org/2000/svg";
-function svgEl(tag, attrs={}) { const el=document.createElementNS(trafficSvgNS,tag); for(const [k,v] of Object.entries(attrs))el.setAttribute(k,String(v)); return el; }
 function selectedTrafficIfaces(){return [...document.querySelectorAll('#trafficChecks input:checked')].map(x=>x.value).filter(x=>trafficIfaces.includes(x));}
 function rateLabel(kbps){if(kbps==null||!Number.isFinite(Number(kbps)))return "—";const n=Number(kbps);return n>=1000?(n/1000).toFixed(2)+" Mbps":n.toFixed(n%1?1:0)+" Kbps";}
 function setTrafficStatus(text,ok){const el=$("#trafficLiveStatus");el.textContent="";el.append(h("i",{class:"led "+(ok?"ok":"warn")}),h("span",{text}));}
 function trafficMetric(label,value,detail){return h("div",{class:"traffic-kpi"},h("div",{class:"label"},h("span",{text:label}),h("span",{class:"led ok"})),h("div",{class:"value",text:value}),h("div",{class:"sub",text:detail||""}));}
 function renderTrafficChart(){
- const target=$("#trafficChart");target.textContent="";
+ const target=$("#trafficChart");
+ const old=target.querySelector("canvas");
+ if(old)Chart.getChart(old)?.destroy();
+ target.replaceChildren();
  const iface=$("#trafficChartPort").value;$("#trafficChartTitle").textContent="روند ترافیک Interface "+iface;
  const points=trafficHistory[iface]||[];const valid=points.filter(p=>p.up!=null&&p.down!=null);
  if(!selectedTrafficIfaces().includes(iface)){target.append(h("div",{class:"dash-empty",text:"این Interface در فهرست پایش انتخاب نشده است."}));$("#trafficChartFoot").textContent="برای ادامه ثبت نمودار، این Interface را در فهرست بالای صفحه انتخاب کنید.";return;}
  if(!valid.length){target.append(h("div",{class:"dash-empty",text:"هنوز نمونه معتبر دریافت نشده است. شروع پایش را بزنید و خروجی CLI را بررسی کنید."}));$("#trafficChartFoot").textContent="نمودار پس از دریافت داده معتبر نمایش داده می‌شود.";return;}
- const W=800,H=250,L=64,R=18,T=18,B=34,plotW=W-L-R,plotH=H-T-B;
- const maxV=Math.max(10,...valid.flatMap(p=>[p.up||0,p.down||0]));const ceiling=Math.ceil(maxV/10)*10||10;
- const svg=svgEl("svg",{viewBox:`0 0 ${W} ${H}`,class:"traffic-chart",role:"img","aria-label":"نمودار نرخ ترافیک Upstream و Downstream"});
- for(let i=0;i<=4;i++){const y=T+plotH*i/4;svg.append(svgEl("line",{x1:L,y1:y,x2:W-R,y2:y,stroke:"var(--line)","stroke-width":1}));const t=svgEl("text",{x:L-10,y:y+4,"text-anchor":"end",fill:"var(--mute)","font-size":11});t.textContent=rateLabel(ceiling*(1-i/4));svg.append(t);}
- const draw=(key,color)=>{const vals=valid.map((p,i)=>{const x=L+(valid.length<=1?plotW:plotW*i/(valid.length-1));const y=T+plotH-(Math.max(0,p[key]||0)/ceiling)*plotH;return `${x},${y}`;});svg.append(svgEl("polyline",{points:vals.join(" "),fill:"none",stroke:color,"stroke-width":3,"stroke-linecap":"round","stroke-linejoin":"round"}));};
- draw("up","var(--accent-tx)");draw("down","var(--accent-rx)");
- const x1=svgEl("text",{x:L,y:H-9,fill:"var(--mute)","font-size":11});x1.textContent=valid[0].time;svg.append(x1);
- const x2=svgEl("text",{x:W-R,y:H-9,"text-anchor":"end",fill:"var(--mute)","font-size":11});x2.textContent=valid[valid.length-1].time;svg.append(x2);
- target.append(svg);$("#trafficChartFoot").textContent=`${valid.length} نمونه · محور بر اساس Kbit/s است؛ مقادیر بزرگ در برچسب‌ها به Mbps تبدیل می‌شوند · سقف محور: ${ceiling.toLocaleString("en-US")} Kbit/s`;
+ const canvas=h("canvas",{role:"img","aria-label":"نرخ دریافت و ارسال "+iface});
+ target.append(h("div",{class:"live-plot",dir:"ltr"},canvas));
+ plotRates(canvas,valid);
+ $("#trafficChartFoot").textContent=valid.length+" نمونه · محور عمودی برحسب Mbps";
 }
 function renderTrafficMonitor(){
  const kpis=$("#trafficKpis");kpis.textContent="";
@@ -2349,11 +2503,13 @@ async function pollTraffic(){
  const selected=selectedTrafficIfaces();if(!selected.length){setTrafficStatus("هیچ Interface انتخاب نشده",false);return;}
  trafficBusy=true;setTrafficStatus("در حال خواندن از OLT…",false);
  try{
+  const device=S.deviceId;
   const r=await api("/api/traffic?interfaces="+encodeURIComponent(selected.join(",")));
+  if (device!==S.deviceId || !S.connected) return;
   const stamp=Date.now();let valid=0;
-  (r.interfaces||[]).forEach(p=>{p.sampled_at=r.sampled_at;trafficLatest[p.interface]=p;if(p.supported&&p.up_kbps!=null&&p.down_kbps!=null){valid++;const arr=trafficHistory[p.interface]||(trafficHistory[p.interface]=[]);arr.push({up:Number(p.up_kbps),down:Number(p.down_kbps),at:stamp,time:new Date(stamp).toLocaleTimeString("fa-IR",{hour:"2-digit",minute:"2-digit",second:"2-digit"})});if(arr.length>60)arr.splice(0,arr.length-60);}});
-  renderTrafficMonitor();setTrafficStatus(valid?`پایش فعال · آخرین قرائت ${new Date(stamp).toLocaleTimeString("fa-IR")}`:"پاسخ دریافت شد، نرخ قابل استخراج نیست",valid>0);
- }catch(e){setTrafficStatus("خطا در دریافت: "+e.message,false);}
+  (r.interfaces||[]).forEach(p=>{p.sampled_at=r.sampled_at;trafficLatest[p.interface]=p;if(p.supported&&p.up_kbps!=null&&p.down_kbps!=null){valid++;const arr=trafficHistory[p.interface]||(trafficHistory[p.interface]=[]);arr.push({up:Number(p.up_kbps),down:Number(p.down_kbps),at:stamp,time:new Date(stamp).toLocaleTimeString("fa-IR",{hour:"2-digit",minute:"2-digit",second:"2-digit"})});if(arr.length>600)arr.splice(0,arr.length-600);}});
+  renderTrafficMonitor();updateDashChart();setTrafficStatus(valid?`پایش فعال · آخرین قرائت ${new Date(stamp).toLocaleTimeString("fa-IR")}`:"پاسخ دریافت شد، نرخ قابل استخراج نیست",valid>0);
+ }catch(e){setTrafficStatus("خطا در دریافت: "+e.message,false);updateDashChart(e.message);}
  finally{trafficBusy=false;if(trafficEnabled)trafficTimer=setTimeout(pollTraffic,Math.max(3,Number($("#trafficInterval").value)||5)*1000);}
 }
 function startTrafficMonitoring(){if(!S.connected){setTrafficStatus("ابتدا به OLT وصل شوید",false);return;}if(trafficEnabled)return;trafficEnabled=true;$("#trafficStart").disabled=true;$("#trafficStop").disabled=false;pollTraffic();}

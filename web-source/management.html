@@ -30,14 +30,25 @@ dialog{border:1px solid var(--line);border-radius:15px;padding:0;background:var(
 <script src="/static/mikrodash/appearance.js"></script>
 <link rel="stylesheet" href="/static/mikrodash/native.css">
 <link rel="stylesheet" href="/static/mikrodash/olt.css">
+<link rel="stylesheet" href="/static/mikrodash/shell.css">
 <script defer src="/static/mikrodash/olt.js"></script>
 </head>
 <body class="olt management">
 <!--OLT_NAV-->
-<header id="topbar" class="top">
-  <div class="top-title"><strong>مرکز مدیریت شبکه فیبر نوری</strong><small>مدیریت تجهیزات، نشست‌های ارتباطی و دسترسی اپراتوری</small></div>
-  <div class="top-actions"><span class="pill"><i class="dot ok"></i><span id="refreshState">آماده</span></span><button class="btn small" id="refreshBtn" type="button">⟳ بازخوانی</button><a class="btn small" href="/">ورود به پنل اپراتور</a></div>
-<button id="theme" type="button" aria-label="تغییر تم">☼</button></header>
+<div id="main"><header id="topbar" dir="ltr">
+    <img id="topbarMark" src="/static/mikrodash/logo.png" alt="MikroDash" />
+    <h1 id="topbarLogo">Mikro<span>Dash</span></h1>
+    <div class="topbar-sep"></div>
+    <div id="pageTitleWrap">
+      <span id="pageTitleIcon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span>
+      <span id="pageTitle"><span data-i18n="nav.dashboard">Dashboard</span></span>
+    </div>
+    <div class="topbar-right">
+<button id="notifToggleBtn" class="icon-btn" title="آلارم‌ها" data-i18n-attr="title:shell.notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></button>
+      <time id="tobarClock"></time>
+<div class="top-actions"><span class="pill"><i class="dot ok"></i><span id="refreshState">آماده</span></span><button class="btn small" id="refreshBtn" type="button">⟳ بازخوانی</button><a class="btn small" href="/">ورود به پنل اپراتور</a></div>
+<button id="theme" type="button" aria-label="تغییر تم">☼</button>
+</div></header>
 <main>
   <section class="hero">
     <div><h1>داشبورد مدیریتی</h1><p>نمای کلی OLTهای تعریف‌شده و وضعیت نشست‌های فعال در سرور</p></div>
@@ -68,7 +79,7 @@ dialog{border:1px solid var(--line);border-radius:15px;padding:0;background:var(
       </div>
     </section>
   </div>
-</main>
+</main></div>
 
 <dialog id="editor">
   <form class="dlg" id="deviceForm">
