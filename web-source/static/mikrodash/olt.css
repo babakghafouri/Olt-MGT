@@ -150,3 +150,20 @@ html[data-theme=light] .olt .card{box-shadow:0 2px 6px rgba(0,0,0,.08)}
  #viewOntDetail .ont-detail-hero .status{gap:4px}
  #viewOntDetail .ont-detail-head .left{gap:5px}
 }
+
+/* Appearance control on all OLT routes */
+.olt #palette{display:grid;place-items:center;cursor:pointer;width:34px;height:34px;padding:0}
+#palette::after{content:"";width:16px;height:16px;border-radius:50%;background:conic-gradient(var(--accent-rx) 33%,var(--accent-tx) 33% 67%,var(--accent-alt) 67%)}
+#appearance{width:min(670px,94vw);padding:16px;box-shadow:0 12px 65px #0005}
+#appearance form{display:flex;align-items:center;justify-content:space-between;margin:0 0 16px}
+#appearance h2{color:var(--ink);font-size:15px;margin:0}
+#appearance .theme-swatch-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(68px,1fr));gap:7px;margin:0}
+#appearance .theme-swatch{background:transparent;border:2px solid transparent;padding:6px;min-width:0;height:auto;color:var(--ink)}
+#appearance .theme-swatch:hover{background:var(--sunk)}
+#appearance .theme-swatch.active{border-color:var(--accent-rx)}
+#appearance .swatch-name{color:var(--ink);white-space:normal;font-size:10px}
+html[data-palette] .olt :is(.btn,input,select,textarea):not(.primary){background-color:var(--sunk);color:var(--ink);border-color:var(--border-field)}
+html[data-palette] .olt .btn.primary{background:var(--accent-rx);color:var(--bg-deep)}
+html[data-palette] .olt .dash-chassis{background:var(--sunk);border-color:var(--border)}
+html[data-theme] body.olt dialog{background:var(--bg-deep);color:var(--text-main);border-color:var(--border)}
+#appearance button.theme-swatch{background:transparent}

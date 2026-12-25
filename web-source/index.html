@@ -1034,6 +1034,7 @@ main{
 }
 
 </style>
+<script src="/static/mikrodash/appearance.js"></script>
 <link rel="stylesheet" href="/static/mikrodash/native.css">
 <link rel="stylesheet" href="/static/mikrodash/olt.css">
 <script src="/static/mikrodash/gauge.js"></script>
@@ -1234,15 +1235,6 @@ async function api(path, body) {
 const store = {
   get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
-};
-
-/* ---------- تم ---------- */
-function applyTheme(t) { if (t) document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme; }
-applyTheme(store.get("olt.theme", "dark"));
-$("#theme").onclick = () => {
-  const dark = document.documentElement.dataset.theme === "dark" ||
-    (!document.documentElement.dataset.theme && matchMedia("(prefers-color-scheme:dark)").matches);
-  const next = dark ? "light" : "dark"; store.set("olt.theme", next); applyTheme(next);
 };
 
 /* ---------- ناوبری ---------- */

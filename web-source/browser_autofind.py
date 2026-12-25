@@ -70,6 +70,21 @@ def check():
                 assert page.evaluate("document.body.scrollWidth <= innerWidth")
                 page.locator("#ontDetailBack").click()
                 expect(page.locator("#viewPorts")).to_be_visible()
+                # Appearance persists across the three independent OLT routes.
+                page.locator("#palette").click()
+                expect(page.locator(".theme-swatch")).to_have_count(26)
+                page.locator('[title="Nord Dark"]').click()
+                for route in ("/management", "/ftth", "/"):
+                    page.goto(origin + route)
+                    expect(page.locator("html")).to_have_attribute("data-palette", "nord")
+                    expect(page.locator("html")).to_have_attribute("data-theme", "dark")
+                    page.locator("#palette").click()
+                    expect(page.locator(".theme-swatch.active")).to_have_attribute("title", "Nord Dark")
+                    page.keyboard.press("Escape")
+                    expect(page.locator("#appearance")).not_to_be_visible()
+                    assert page.evaluate("document.body.scrollWidth <= innerWidth")
+                page.locator("#theme").click()
+                expect(page.locator("html")).to_have_attribute("data-theme", "light")
                 page.close()
             browser.close()
     finally:
