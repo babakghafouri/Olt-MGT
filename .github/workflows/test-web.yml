@@ -1,0 +1,44 @@
+name: Validate web application
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r web-source/requirements.txt
+      - name: Compile Python
+        run: python -m compileall -q web-source
+      - name: Run all unit tests
+        run: python -m unittest discover -s web-source -p 'test_*.py' -v
+      - name: Validate JavaScript syntax
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          for name in ("index.html", "management.html", "ftth.html"):
+              html = Path("web-source", name).read_text(encoding="utf-8")
+              scripts = re.findall(r"<script>(.*?)</script>", html, re.S)
+              assert scripts, f"No inline script found in {name}"
+              Path("/tmp/" + name + ".js").write_text("\n".join(scripts), encoding="utf-8")
+          PY
+          node --check /tmp/index.html.js
+          node --check /tmp/management.html.js
+          node --check /tmp/ftth.html.js
+          node --check web-source/static/mikrodash/olt.js
+          node --check web-source/static/mikrodash/gauge.js
+      - name: Verify Autofind in Chromium with an isolated fake device
+        run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+          python web-source/browser_autofind.py
